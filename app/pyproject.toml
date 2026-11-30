@@ -1,0 +1,10 @@
+[project]
+name = "max-password"
+version = "1.0.0"
+description = "MAX Password Generator"
+requires-python = ">=3.9"
+
+[tool.flet]
+org = "com.ma3dix"
+product = "MAX PASSWORD"
+company = "Ma3di_X"
