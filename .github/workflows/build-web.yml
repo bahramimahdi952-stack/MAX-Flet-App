@@ -1,0 +1,35 @@
+
+name: Build MAX SMS Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "max_sms/**"
+      - ".github/workflows/build-web.yml"
+
+jobs:
+  build-web:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Build MAX SMS Web
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: web
+          working-directory: max_sms/app
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          extra-args: "--module-name apk"
+
+      - name: Upload Web
+        uses: actions/upload-artifact@v7
+        with:
+          name: MAX-SMS-WEB
+          path: max_sms/app/build/web
+          if-no-files-found: error
