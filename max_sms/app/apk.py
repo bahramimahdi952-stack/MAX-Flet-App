@@ -1,3 +1,4 @@
+
 import asyncio
 import json
 import urllib.error
@@ -24,6 +25,7 @@ class MaxSMS:
         self.contacts = []
         self.active_contact = None
         self.refresh_task = None
+
         self.page.title = APP_TITLE
         self.page.theme_mode = ft.ThemeMode.LIGHT
         self.page.bgcolor = LIGHT_BG
@@ -31,75 +33,105 @@ class MaxSMS:
         self.page.rtl = True
         self.page.window_width = 420
         self.page.window_height = 820
+
         self.show_setup()
 
     async def request(self, method, path, payload=None):
         def do_request():
             url = self.server.rstrip("/") + path
             data = None if payload is None else json.dumps(payload).encode("utf-8")
-            headers = {"X-API-Key": self.api_key, "Accept": "application/json"}
+
+            headers = {
+                "X-API-Key": self.api_key,
+                "Accept": "application/json",
+            }
+
             if data is not None:
                 headers["Content-Type"] = "application/json"
-            req = urllib.request.Request(url, data=data, headers=headers, method=method)
+
+            req = urllib.request.Request(
+                url,
+                data=data,
+                headers=headers,
+                method=method,
+            )
+
             with urllib.request.urlopen(req, timeout=9) as response:
                 raw = response.read().decode("utf-8")
                 return json.loads(raw) if raw else None
+
         return await asyncio.to_thread(do_request)
 
     def snack(self, message):
-        self.page.snack_bar = ft.SnackBar(content=ft.Text(message))
+        self.page.snack_bar = ft.SnackBar(
+            content=ft.Text(message)
+        )
         self.page.snack_bar.open = True
         self.page.update()
 
     def show_setup(self):
         self.page.controls.clear()
+
         server_field = ft.TextField(
             label="آدرس سرور",
             value=self.server,
-            text_ltr=True,
             border_radius=12,
         )
+
         key_field = ft.TextField(
             label="کلید API سرور",
             password=True,
             can_reveal_password=True,
             border_radius=12,
         )
+
         id_field = ft.TextField(
             label="شناسه حساب کاربری",
             hint_text="مثلاً 1001",
             keyboard_type=ft.KeyboardType.NUMBER,
-            text_ltr=True,
             border_radius=12,
         )
+
         status = ft.Text("", color=MUTED, size=12)
 
         async def connect(_):
             self.server = server_field.value.strip().rstrip("/")
             self.api_key = key_field.value.strip()
+
             try:
                 self.user_id = int(id_field.value.strip())
+
                 if self.user_id <= 0:
                     raise ValueError()
+
             except Exception:
                 status.value = "شناسه کاربری معتبر وارد کن."
                 self.page.update()
                 return
+
             if not self.server.startswith(("http://", "https://")) or not self.api_key:
                 status.value = "آدرس سرور و کلید API را کامل وارد کن."
                 self.page.update()
                 return
+
             button.disabled = True
             status.value = "در حال اتصال به MAX SMS Server..."
             self.page.update()
+
             try:
-                await self.request("GET", f"/inbox/{self.user_id}")
+                await self.request(
+                    "GET",
+                    f"/inbox/{self.user_id}"
+                )
+
                 await self.load_home()
+
             except urllib.error.HTTPError as ex:
                 detail = ex.read().decode("utf-8", "ignore")
                 status.value = f"خطای سرور {ex.code}: {detail[:180]}"
                 button.disabled = False
                 self.page.update()
+
             except Exception as ex:
                 status.value = f"اتصال برقرار نشد: {ex}"
                 button.disabled = False
@@ -113,6 +145,7 @@ class MaxSMS:
             height=48,
             on_click=connect,
         )
+
         self.page.add(
             ft.Container(
                 expand=True,
@@ -126,10 +159,23 @@ class MaxSMS:
                             bgcolor=BLUE,
                             border_radius=24,
                             alignment=ft.Alignment.CENTER,
-                            content=ft.Icon(ft.Icons.FORUM_ROUNDED, color="white", size=38),
+                            content=ft.Icon(
+                                ft.Icons.FORUM_ROUNDED,
+                                color="white",
+                                size=38,
+                            ),
                         ),
-                        ft.Text("MAX SMS", size=30, weight=ft.FontWeight.BOLD, color=BLUE),
-                        ft.Text("پیام‌رسان محلی شما", color=MUTED, size=14),
+                        ft.Text(
+                            "MAX SMS",
+                            size=30,
+                            weight=ft.FontWeight.BOLD,
+                            color=BLUE,
+                        ),
+                        ft.Text(
+                            "پیام‌رسان محلی شما",
+                            color=MUTED,
+                            size=14,
+                        ),
                         ft.Container(height=12),
                         server_field,
                         key_field,
@@ -150,34 +196,58 @@ class MaxSMS:
                 ),
             )
         )
+
         self.page.update()
 
     async def load_home(self):
-        self.contacts = await self.request("GET", f"/contacts/{self.user_id}")
+        self.contacts = await self.request(
+            "GET",
+            f"/contacts/{self.user_id}",
+        )
         self.show_home()
 
     def show_home(self):
         self.page.controls.clear()
+
         search = ft.TextField(
             hint_text="جست‌وجوی مخاطب...",
             prefix_icon=ft.Icons.SEARCH,
             border_radius=14,
             on_change=lambda e: self.filter_contacts(e.control.value),
         )
-        self.contact_list = ft.Column(spacing=7, scroll=ft.ScrollMode.AUTO, expand=True)
+
+        self.contact_list = ft.Column(
+            spacing=7,
+            scroll=ft.ScrollMode.AUTO,
+            expand=True,
+        )
+
         self.search_field = search
+
         self.page.add(
             ft.Column(
                 [
                     ft.Container(
                         bgcolor=BLUE,
-                        padding=ft.Padding.symmetric(horizontal=18, vertical=18),
+                        padding=ft.Padding.symmetric(
+                            horizontal=18,
+                            vertical=18,
+                        ),
                         content=ft.Row(
                             [
                                 ft.Column(
                                     [
-                                        ft.Text("MAX SMS", color="white", size=23, weight=ft.FontWeight.BOLD),
-                                        ft.Text(f"شناسه شما: {self.user_id}", color="#DCE8FF", size=12),
+                                        ft.Text(
+                                            "MAX SMS",
+                                            color="white",
+                                            size=23,
+                                            weight=ft.FontWeight.BOLD,
+                                        ),
+                                        ft.Text(
+                                            f"شناسه شما: {self.user_id}",
+                                            color="#DCE8FF",
+                                            size=12,
+                                        ),
                                     ],
                                     spacing=2,
                                     expand=True,
@@ -198,7 +268,12 @@ class MaxSMS:
                         content=ft.Column(
                             [
                                 search,
-                                ft.Text("گفت‌وگوها و مخاطبین", size=17, weight=ft.FontWeight.BOLD, color=TEXT),
+                                ft.Text(
+                                    "گفت‌وگوها و مخاطبین",
+                                    size=17,
+                                    weight=ft.FontWeight.BOLD,
+                                    color=TEXT,
+                                ),
                                 self.contact_list,
                             ],
                             spacing=12,
@@ -210,29 +285,38 @@ class MaxSMS:
                 expand=True,
             )
         )
+
         self.filter_contacts("")
         self.page.update()
 
     def filter_contacts(self, query):
         if not hasattr(self, "contact_list"):
             return
+
         self.contact_list.controls.clear()
+
         q = (query or "").strip().casefold()
         rows = self.contacts or []
+
         filtered = [
             c for c in rows
             if q in str(c.get("name", "")).casefold()
             or q in str(c.get("user_id", ""))
         ]
+
         for c in filtered:
             cid = int(c["user_id"])
             name = str(c.get("name") or cid)
+
             self.contact_list.controls.append(
                 ft.Container(
                     bgcolor="white",
                     border_radius=14,
                     padding=12,
-                    on_click=lambda e, uid=cid, uname=name: self.open_chat(uid, uname),
+                    on_click=lambda e, uid=cid, uname=name: self.open_chat(
+                        uid,
+                        uname,
+                    ),
                     content=ft.Row(
                         [
                             ft.Container(
@@ -241,36 +325,62 @@ class MaxSMS:
                                 bgcolor="#DBEAFE",
                                 border_radius=23,
                                 alignment=ft.Alignment.CENTER,
-                                content=ft.Text(name[:1].upper(), color=BLUE, size=19, weight=ft.FontWeight.BOLD),
+                                content=ft.Text(
+                                    name[:1].upper(),
+                                    color=BLUE,
+                                    size=19,
+                                    weight=ft.FontWeight.BOLD,
+                                ),
                             ),
                             ft.Column(
                                 [
-                                    ft.Text(name, weight=ft.FontWeight.BOLD, color=TEXT),
-                                    ft.Text(f"شناسه: {cid}", size=11, color=MUTED),
+                                    ft.Text(
+                                        name,
+                                        weight=ft.FontWeight.BOLD,
+                                        color=TEXT,
+                                    ),
+                                    ft.Text(
+                                        f"شناسه: {cid}",
+                                        size=11,
+                                        color=MUTED,
+                                    ),
                                 ],
                                 spacing=3,
                                 expand=True,
                             ),
-                            ft.Icon(ft.Icons.CHEVRON_LEFT, color=MUTED),
+                            ft.Icon(
+                                ft.Icons.CHEVRON_LEFT,
+                                color=MUTED,
+                            ),
                         ]
                     ),
                 )
             )
+
         if not filtered:
             self.contact_list.controls.append(
                 ft.Container(
                     padding=24,
                     alignment=ft.Alignment.CENTER,
-                    content=ft.Text("مخاطبی پیدا نشد.", color=MUTED),
+                    content=ft.Text(
+                        "مخاطبی پیدا نشد.",
+                        color=MUTED,
+                    ),
                 )
             )
+
         self.page.update()
 
     async def refresh_home(self, _=None):
         try:
-            self.contacts = await self.request("GET", f"/contacts/{self.user_id}")
+            self.contacts = await self.request(
+                "GET",
+                f"/contacts/{self.user_id}",
+            )
+
             self.filter_contacts(self.search_field.value)
             self.snack("فهرست مخاطبین بروزرسانی شد.")
+
         except Exception as ex:
             self.snack(f"خطا در بروزرسانی: {ex}")
 
@@ -281,8 +391,15 @@ class MaxSMS:
 
     def show_chat_shell(self):
         cid, name = self.active_contact
+
         self.page.controls.clear()
-        self.chat_messages = ft.Column(spacing=9, scroll=ft.ScrollMode.AUTO, expand=True)
+
+        self.chat_messages = ft.Column(
+            spacing=9,
+            scroll=ft.ScrollMode.AUTO,
+            expand=True,
+        )
+
         self.message_input = ft.TextField(
             hint_text="پیامت را بنویس...",
             expand=True,
@@ -291,12 +408,16 @@ class MaxSMS:
             max_lines=4,
             on_submit=self.send_message,
         )
+
         self.page.add(
             ft.Column(
                 [
                     ft.Container(
                         bgcolor=BLUE,
-                        padding=ft.Padding.symmetric(horizontal=10, vertical=10),
+                        padding=ft.Padding.symmetric(
+                            horizontal=10,
+                            vertical=10,
+                        ),
                         content=ft.Row(
                             [
                                 ft.IconButton(
@@ -306,8 +427,17 @@ class MaxSMS:
                                 ),
                                 ft.Column(
                                     [
-                                        ft.Text(name, color="white", weight=ft.FontWeight.BOLD, size=17),
-                                        ft.Text(f"شناسه: {cid}", color="#DCE8FF", size=11),
+                                        ft.Text(
+                                            name,
+                                            color="white",
+                                            weight=ft.FontWeight.BOLD,
+                                            size=17,
+                                        ),
+                                        ft.Text(
+                                            f"شناسه: {cid}",
+                                            color="#DCE8FF",
+                                            size=11,
+                                        ),
                                     ],
                                     spacing=1,
                                     expand=True,
@@ -346,20 +476,32 @@ class MaxSMS:
                 expand=True,
             )
         )
+
         self.page.update()
 
     async def load_messages(self, _=None):
         if not self.active_contact:
             return
+
         cid, _name = self.active_contact
+
         try:
-            messages = await self.request("GET", f"/messages/{self.user_id}/{cid}")
+            messages = await self.request(
+                "GET",
+                f"/messages/{self.user_id}/{cid}",
+            )
+
             self.chat_messages.controls.clear()
+
             for item in messages:
                 mine = int(item["sender_id"]) == self.user_id
+
                 bubble = ft.Container(
                     bgcolor=BLUE if mine else "white",
-                    padding=ft.Padding.symmetric(horizontal=13, vertical=9),
+                    padding=ft.Padding.symmetric(
+                        horizontal=13,
+                        vertical=9,
+                    ),
                     border_radius=ft.BorderRadius.all(14),
                     width=None,
                     content=ft.Column(
@@ -380,25 +522,37 @@ class MaxSMS:
                         spacing=4,
                     ),
                 )
+
                 self.chat_messages.controls.append(
                     ft.Row(
                         [bubble],
-                        alignment=ft.MainAxisAlignment.END if mine else ft.MainAxisAlignment.START,
+                        alignment=(
+                            ft.MainAxisAlignment.END
+                            if mine
+                            else ft.MainAxisAlignment.START
+                        ),
                     )
                 )
+
             self.page.update()
+
         except Exception as ex:
             self.snack(f"خطا در دریافت پیام‌ها: {ex}")
 
     async def send_message(self, _=None):
         if not self.active_contact:
             return
+
         message = (self.message_input.value or "").strip()
+
         if not message:
             return
+
         cid, _name = self.active_contact
+
         self.message_input.disabled = True
         self.page.update()
+
         try:
             await self.request(
                 "POST",
@@ -409,10 +563,13 @@ class MaxSMS:
                     "message": message,
                 },
             )
+
             self.message_input.value = ""
             await self.load_messages()
+
         except Exception as ex:
             self.snack(f"ارسال پیام ناموفق بود: {ex}")
+
         finally:
             self.message_input.disabled = False
             self.page.update()
