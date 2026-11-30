@@ -1,0 +1,13 @@
+[project]
+name = "max-sms-android"
+version = "1.0.0"
+description = "MAX SMS Android client"
+requires-python = ">=3.10"
+dependencies = [
+    "flet==1.1.4"
+]
+
+[tool.flet]
+org = "com.ma3dix"
+product = "MAX SMS"
+company = "Ma3di_X"

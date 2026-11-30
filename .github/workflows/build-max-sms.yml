@@ -1,0 +1,38 @@
+
+name: Build MAX SMS Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "max_sms/**"
+      - ".github/workflows/build-max-sms.yml"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Build MAX SMS APK
+        id: build
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: apk
+          working-directory: max_sms/app
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          build-number: ${{ github.run_number }}
+          extra-args: "--module-name apk --arch arm64-v8a"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: MAX-SMS-ANDROID-APK
+          path: ${{ steps.build.outputs.archive-path }}
+          archive: false
+          if-no-files-found: error
